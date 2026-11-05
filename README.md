@@ -1,6 +1,6 @@
 # Unity Bridge
 
-面向 Unity **2022.3 LTS** 的本地编辑器桥接。Unity 端与 agent 无关；Codex 通过随附 CLI/Skill 调用，DSH 通过原生 `unity_execute` / `unity_bridge` 工具调用。两端共用一个 Node 客户端，不依赖 Unity AI、MCP、额外 API key 或系统安装的 .NET SDK。
+面向 Unity **2022.3 LTS** 的本地编辑器桥接。Unity 端与 agent 无关；Codex 和 Claude Code 通过随附的同一份 CLI/Skill 调用，DSH 通过原生 `unity_execute` / `unity_bridge` 工具调用。各端共用一个 Node 客户端，不依赖 Unity AI、MCP、额外 API key 或系统安装的 .NET SDK。
 
 ## Unity 安装：Git URL
 
@@ -15,6 +15,8 @@ https://github.com/RetMnit/unity-bridge.git?path=/com.retmnit.unity-bridge#v0.4.
 ```json
 "com.retmnit.unity-bridge": "https://github.com/RetMnit/unity-bridge.git?path=/com.retmnit.unity-bridge#v0.4.1"
 ```
+
+Editor 包的最新版本是 0.4.1。仓库 0.4.2 只更新客户端和插件，Editor 代码与协议不变，已装 `#v0.4.1` 的工程无需升级。
 
 包名为 `com.retmnit.unity-bridge`，显示名和菜单是 **Unity Bridge**。编辑器加载后自动启动，菜单 `Tools > Unity Bridge > Start/Stop` 可手动控制。Stop 在当前编辑器会话内跨域重载保持有效。
 
@@ -35,13 +37,26 @@ https://github.com/RetMnit/unity-bridge.git?path=/com.retmnit.unity-bridge#v0.4.
 本机需要 Node.js 18+。安装仓库内的 Skill/CLI 插件：
 
 ```powershell
-codex plugin marketplace add https://github.com/RetMnit/unity-bridge.git --ref v0.4.1
+codex plugin marketplace add https://github.com/RetMnit/unity-bridge.git --ref v0.4.2
 codex plugin add unity-bridge@unity-bridge-tools
 ```
 
 升级已固定到旧标签的 marketplace 时，先运行 `codex plugin marketplace remove unity-bridge-tools`，再运行上述两条命令。旧来源未移除时，CLI 会拒绝用不同 ref 覆盖；安装后在新会话加载更新的 Skill。
 
 新会话加载插件后，可以要求 Codex 检查场景、读取 Console、执行 Editor C# 或截图。它调用的是插件自带的普通 Node 程序，Desktop 和 Codex CLI 均可使用；不需要再启动一个 Codex agent。
+
+## Claude Code 安装
+
+同一个插件目录也带有 Claude Code 清单（仓库根的 `.claude-plugin/marketplace.json` 和 `plugins/unity-bridge/.claude-plugin/plugin.json`），Skill 与 CLI 和 Codex 共用：
+
+```powershell
+claude plugin marketplace add https://github.com/RetMnit/unity-bridge.git#v0.4.2
+claude plugin install unity-bridge@unity-bridge-tools
+```
+
+升级时先 `claude plugin marketplace remove unity-bridge-tools`，再用新标签执行上面两条。新会话才会加载更新后的 Skill。Claude 通过自己的 Shell 工具运行 CLI，不需要 MCP。
+
+片段可以用 `exec --file -` 从标准输入传入：Bash 用带引号的 heredoc（`<<'EOF'`）；Windows PowerShell 5.1 先设置 `$OutputEncoding = [System.Text.UTF8Encoding]::new($false)`，再用单引号 here-string 通过管道传入，否则中文等非 ASCII 字符会在到达客户端前变成 `?`。
 
 也可克隆仓库直接运行，无需 `npm install`：
 
@@ -60,7 +75,7 @@ node plugins/unity-bridge/skills/unity-bridge/scripts/unity-bridge.mjs exec --pr
 在承载 Unity preset 的 bundle 中，添加固定标签的依赖并安装：
 
 ```json
-"dependencies": { "@retmnit/unity-bridge": "git+https://github.com/RetMnit/unity-bridge.git#v0.4.1" }
+"dependencies": { "@retmnit/unity-bridge": "git+https://github.com/RetMnit/unity-bridge.git#v0.4.2" }
 ```
 
 插件行使用 bundle 内的薄入口，再导出 `@retmnit/unity-bridge/dsh`；不复制公共客户端，也不记录开发机路径。完整入口、宿主重载方式和配置见 [DSH adapter](adapters/dsh/README.md)。

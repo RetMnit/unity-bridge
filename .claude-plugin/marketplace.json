@@ -1,0 +1,13 @@
+{
+  "name": "unity-bridge-tools",
+  "owner": { "name": "RetMnit" },
+  "description": "Unity Bridge: drive a running Unity Editor from local agents.",
+  "plugins": [
+    {
+      "name": "unity-bridge",
+      "source": "./plugins/unity-bridge",
+      "description": "Control a running Unity 2022.3 Editor through the local Unity Bridge.",
+      "category": "development"
+    }
+  ]
+}

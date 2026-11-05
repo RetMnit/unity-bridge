@@ -4,10 +4,12 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { connect, discover, request, submit, pollJob, checkedJob, saveBinary, BridgeError } from './client.mjs';
 
-const help = `Unity Bridge 0.4.0 (Node 18+, localhost only)
-  unity-bridge list
+export const VERSION = '0.4.2';
+
+const help = `Unity Bridge ${VERSION} (Node 18+, localhost only)
+  unity-bridge list | --version
   unity-bridge health|state|hierarchy|logs|screenshot [options]
-  unity-bridge exec --file snippet.cs | --code "return 42;" [options]
+  unity-bridge exec --file <snippet.cs | -> | --code "return 42;" [options]
   unity-bridge status|wait|cancel <id> [options]
 Options:
   --project <project-root>   Select/verify the exact Unity project
@@ -21,9 +23,16 @@ Options:
   --overwrite               Explicitly permit replacing the output file
 Auth: optional UNITY_BRIDGE_TOKEN environment variable.
 Exit codes: 0 success/accepted, 1 rejected/failed, 2 outcome unknown/pending.
+--file - reads the snippet from standard input (UTF-8).
 Snippets are C# method bodies, not complete classes. Long/async Editor work
 must be checked in later calls. A timeout never means a write was cancelled.`;
 
+async function readStdin() {
+  if (process.stdin.isTTY) throw new BridgeError('--file - expects the snippet on standard input.');
+  const chunks = [];
+  for await (const chunk of process.stdin) chunks.push(chunk);
+  return Buffer.concat(chunks).toString('utf8').replace(/^﻿/, '');
+}
 export function parse(args) {
   const options = {}, positional = [];
   const values = new Set(['project', 'url', 'id', 'file', 'code', 'timeout', 'queue-timeout', 'limit', 'output']);
@@ -34,8 +43,9 @@ export function parse(args) {
     const key = a.slice(2);
     if (Object.hasOwn(options, key)) throw new BridgeError(`Duplicate option ${a}`);
     if (flags.has(key)) options[key] = true;
-    else if (values.has(key) && args[i + 1] !== undefined) options[key] = args[++i];
-    else throw new BridgeError(`Invalid option ${a}`);
+    else if (!values.has(key)) throw new BridgeError(`Invalid option ${a}`);
+    else if (args[i + 1] === undefined || args[i + 1].startsWith('--') || !args[i + 1].trim()) throw new BridgeError(`Option ${a} needs a value.`);
+    else options[key] = args[++i];
   }
   for (const [key, min, max, fallback] of [['timeout', 1, 300, 60], ['queue-timeout', 1, 300, 30], ['limit', 1, 1000, 100]]) {
     const value = options[key] === undefined ? fallback : Number(options[key]);
@@ -46,6 +56,7 @@ export function parse(args) {
 }
 export async function main(args = process.argv.slice(2)) {
   if (!args.length || args.includes('--help')) { console.log(help); return; }
+  if (args[0] === '--version' || args[0] === 'version') { console.log(VERSION); return; }
   let endpoint, queriedId;
   const controller = new AbortController();
   const stopWaiting = () => controller.abort();
@@ -65,11 +76,15 @@ export async function main(args = process.argv.slice(2)) {
       if (endpoint.protocol !== '2') throw new BridgeError('This client requires Unity Bridge 0.2.0/protocol 2. Update the UPM package first.');
       if (command === 'status' || command === 'cancel') {
         try { result = checkedJob(await request(endpoint.url, `/api/jobs/${id}`, { method: command === 'cancel' ? 'DELETE' : 'GET', projectPath: endpoint.projectPath, signal: controller.signal }), id); }
-        catch (e) { throw new BridgeError(e.message, { id, state: 'unknown', executionMayHaveOccurred: true, status: e.status, exitCode: 2 }); }
+        catch (e) {
+          // 409 is a definite refusal (only queued jobs can be cancelled); anything else, 404 included, leaves the outcome unknown.
+          if (e.status === 409) throw new BridgeError(e.message, { id, state: 'rejected', executionMayHaveOccurred: true, status: e.status, exitCode: 1 });
+          throw new BridgeError(e.message, { id, state: 'unknown', executionMayHaveOccurred: true, status: e.status, exitCode: 2 });
+        }
       }
       else if (command === 'wait') result = await pollJob(endpoint.url, id, { timeoutMs: o.timeout * 1000, projectPath: endpoint.projectPath, signal: controller.signal });
       else {
-        const code = command === 'exec' ? (o.file ? await readFile(o.file, 'utf8') : o.code) : undefined;
+        const code = command === 'exec' ? (o.file === '-' ? await readStdin() : o.file ? await readFile(o.file, 'utf8') : o.code) : undefined;
         if (code !== undefined && (!code.trim() || Buffer.byteLength(code, 'utf8') > 900000)) throw new BridgeError('Snippet must be non-empty and below 900 KB.');
         result = await submit(endpoint.url, { operation: command === 'exec' ? 'eval' : command, code, limit: o.limit, queueTimeoutMs: o['queue-timeout'] * 1000 },
           { id: o.id, wait: !o['no-wait'], timeoutMs: o.timeout * 1000, projectPath: endpoint.projectPath, signal: controller.signal, onId: jobId => console.error(`Unity Bridge job: ${jobId}`) });

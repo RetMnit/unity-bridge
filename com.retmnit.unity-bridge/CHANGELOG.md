@@ -1,5 +1,14 @@
 # Changelog — Unity Bridge
 
+## [0.4.2] - 2026-11-05
+
+- Client and plugin release; the Editor package code and protocol 2 are unchanged (the Editor still reports bridge 0.4.1, and projects do not need to upgrade).
+- Claude Code plugin: `.claude-plugin/marketplace.json` at the repository root and `plugins/unity-bridge/.claude-plugin/plugin.json` reuse the same Skill and CLI as Codex.
+- `exec --file -` reads the snippet from standard input. The CLI help reports the real client version and `--version` prints it without contacting Unity.
+- An option followed by another option or an empty value is now an error (`exec --file --no-wait` used to read a file named `--no-wait`).
+- `cancel` answered with 409 (the job is no longer queued) exits 1 as a refusal; other status/cancel failures, 404 included, still exit 2 (unknown).
+- The Skill is agent-neutral.
+
 ## [0.4.1] - 2026-10-24
 
 - Log an explicit confirmation for manual Stop, including an already-stopped message on repeated Stop. Internal shutdown during reload or exit remains quiet.

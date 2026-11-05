@@ -1,4 +1,8 @@
-# Validation — 0.4.1
+# Validation — 0.4.2
+
+Client/plugin-only release on Windows / Unity 2022.3.62f3 (Editor package 0.4.1) / Node 22: all 48 Node tests passed, including stdin submission with a BOM and non-ASCII text, manifest version/name consistency for Codex and Claude Code, option parsing, and cancel/status classification. Against a real Editor, the new client ran `list`, `hierarchy`, `logs`, `screenshot` (PNG viewed) and `exec --file -` from a Bash heredoc and a PowerShell here-string, all read-only. `claude plugin validate` passed for the marketplace and the plugin. Codex and DSH reviewed the change; their findings are included.
+
+## Validation — 0.4.1
 
 Windows / Unity 2022.3.62f3 / Node 22, isolated Editor project: all 43 Node tests, 17 Editor smoke checks, 6 recovery checks and 5 Stop lifecycle checks passed. Manual Stop logs exactly one confirmation, repeated Stop logs already stopped, the listener closes, the watchdog leaves it stopped, and Start restores service. Internal domain-reload shutdown does not emit the manual Stop message. Package author is RetMnit; package identity, meta GUIDs, assembly identity and protocol 2 are unchanged.
 
