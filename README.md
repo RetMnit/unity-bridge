@@ -16,7 +16,7 @@ https://github.com/RetMnit/unity-bridge.git?path=/com.retmnit.unity-bridge#v0.4.
 "com.retmnit.unity-bridge": "https://github.com/RetMnit/unity-bridge.git?path=/com.retmnit.unity-bridge#v0.4.1"
 ```
 
-Editor 包的最新版本是 0.4.1。仓库 0.4.2 只更新客户端和插件，Editor 代码与协议不变，已装 `#v0.4.1` 的工程无需升级。
+Editor 包的最新版本是 0.4.1。仓库 0.4.2、0.4.3 只更新客户端和插件，Editor 代码与协议不变，已装 `#v0.4.1` 的工程无需升级。
 
 包名为 `com.retmnit.unity-bridge`，显示名和菜单是 **Unity Bridge**。编辑器加载后自动启动，菜单 `Tools > Unity Bridge > Start/Stop` 可手动控制。Stop 在当前编辑器会话内跨域重载保持有效。
 
@@ -37,7 +37,7 @@ Editor 包的最新版本是 0.4.1。仓库 0.4.2 只更新客户端和插件，
 本机需要 Node.js 18+。安装仓库内的 Skill/CLI 插件：
 
 ```powershell
-codex plugin marketplace add https://github.com/RetMnit/unity-bridge.git --ref v0.4.2
+codex plugin marketplace add https://github.com/RetMnit/unity-bridge.git --ref v0.4.3
 codex plugin add unity-bridge@unity-bridge-tools
 ```
 
@@ -50,7 +50,7 @@ codex plugin add unity-bridge@unity-bridge-tools
 同一个插件目录也带有 Claude Code 清单（仓库根的 `.claude-plugin/marketplace.json` 和 `plugins/unity-bridge/.claude-plugin/plugin.json`），Skill 与 CLI 和 Codex 共用：
 
 ```powershell
-claude plugin marketplace add https://github.com/RetMnit/unity-bridge.git#v0.4.2
+claude plugin marketplace add https://github.com/RetMnit/unity-bridge.git#v0.4.3
 claude plugin install unity-bridge@unity-bridge-tools
 ```
 
@@ -75,7 +75,7 @@ node plugins/unity-bridge/skills/unity-bridge/scripts/unity-bridge.mjs exec --pr
 在承载 Unity preset 的 bundle 中，添加固定标签的依赖并安装：
 
 ```json
-"dependencies": { "@retmnit/unity-bridge": "git+https://github.com/RetMnit/unity-bridge.git#v0.4.2" }
+"dependencies": { "@retmnit/unity-bridge": "git+https://github.com/RetMnit/unity-bridge.git#v0.4.3" }
 ```
 
 插件行使用 bundle 内的薄入口，再导出 `@retmnit/unity-bridge/dsh`；不复制公共客户端，也不记录开发机路径。完整入口、宿主重载方式和配置见 [DSH adapter](adapters/dsh/README.md)。
@@ -93,6 +93,16 @@ node plugins/unity-bridge/skills/unity-bridge/scripts/unity-bridge.mjs exec --pr
 - 同一片段缓存程序集，单域最多 128 个不同片段；达到限制后可通过菜单 Reload Domain 释放。主线程不会等待编译进程。
 
 修改对象仍应正确使用 Undo、Prefab、dirty/save API；桥接不会自动保存场景、回滚部分执行或补充 Undo。
+
+### CLI 本地任务记录（0.4.3+）
+
+- CLI 在提交 `exec`、`screenshot` 前，把任务 ID、端点、工程路径和代码首行摘要追加到 `~/.unity-bridge/jobs.jsonl`，之后再追加看到的状态。只读的 `hierarchy`、`logs`、`state` 不记录。`UNITY_BRIDGE_CLI_JOURNAL` 可以改路径，设为 `off` 则完全不记录（摘要会保存代码首行，介意的话关掉）。
+- 记录尽力而为：写不进去时只在 stderr 输出一行 `{"warning": ...}`，命令照常执行，这时打印出的 ID 可能是唯一线索。同一条警告每次命令只出现一次；stderr 不为空不代表命令失败，以 stdout 结果和退出码为准。
+- `recent [--limit n] [--project <工程>]` 不连 Unity，按提交时间倒序列出记录。记录里的状态只是本机最后看到的，行动前先 `status`/`wait`。
+- `status|wait|cancel <id>` 不带 `--project`/`--url` 时，先用记录的端点并核对工程，不通再按工程重新发现。记录读不了时要求显式指定目标。同一工程里重复使用的 ID 视为同一任务；被 Editor 拒绝的重复提交、查询失败、发往其他工程的查询都不会改写原记录。
+- 多个 CLI 进程共享一个记录文件，追加和压缩通过旁边的锁文件串行。文件超过 1 MiB 时，压缩为每个任务一条完整快照，保留最新的不超过 2000 条、512 KiB。
+- `--max-chars <n>` 只缩短打印出来的每个文本字段和日志（日志保留最新几行，单行过长时保留行尾），并给出 `truncated` 字段；Editor 中的任务不受影响，去掉该参数再查同一 ID 即可看全文。
+- 与 DSH 适配器的任务记录（`~/.dsh/unity-bridge/jobs.jsonl`）相互独立：适配器在记录写不进去时拒绝提交，CLI 只警告。
 
 ## 配置与范围
 

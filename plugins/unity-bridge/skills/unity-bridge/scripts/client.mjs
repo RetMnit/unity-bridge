@@ -90,8 +90,14 @@ export async function connect(options = {}) {
   const editors = await discover(options);
   // Discovery is authoritative: do not silently choose a fixed port among multiple Editors.
   if (editors.length || options.project) return selectEditor(editors, options);
-  const url = 'http://127.0.0.1:6417';
-  return { ...await request(url, '/api/health', { timeoutMs: 3000, signal: options.signal, token: options.token }), url };
+  // fallbackUrl only exists so tests can point the last-resort probe at a closed port.
+  const url = options.fallbackUrl ? validateUrl(options.fallbackUrl) : 'http://127.0.0.1:6417';
+  try { return { ...await request(url, '/api/health', { timeoutMs: 3000, signal: options.signal, token: options.token }), url }; }
+  catch (e) {
+    if (!e.transport || e.aborted) throw e;
+    const { message, stack, ...details } = e;
+    throw new BridgeError(`No matching Editor: no running Unity Editor was discovered in ${options.directory ?? discoveryDirectory()} and nothing answered on ${url} (${message}). Open the project in Unity with com.retmnit.unity-bridge installed, or use Tools > Unity Bridge > Start.`, details);
+  }
 }
 export function checkedJob(data, id) {
   if (!data || data.id !== id || !['queued', 'compiling', 'running', 'succeeded', 'failed', 'cancelled', 'interrupted'].includes(data.state))

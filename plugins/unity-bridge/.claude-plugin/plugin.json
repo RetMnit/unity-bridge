@@ -1,6 +1,6 @@
 {
   "name": "unity-bridge",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "description": "Control a running Unity 2022.3 Editor through the local Unity Bridge, with project discovery and recoverable command status.",
   "author": { "name": "RetMnit" },
   "homepage": "https://github.com/RetMnit/unity-bridge",

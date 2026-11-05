@@ -1,5 +1,14 @@
 # Changelog — Unity Bridge
 
+## [0.4.3] - 2026-11-05
+
+- Client and plugin release; the Editor package code and protocol 2 are unchanged (the Editor still reports bridge 0.4.1).
+- The CLI records `exec` and `screenshot` jobs with their endpoint, project and the snippet's first line in `~/.unity-bridge/jobs.jsonl` (`UNITY_BRIDGE_CLI_JOURNAL` sets the file, `off` disables it). Recording is best effort: an unwritable journal produces one stderr warning and never blocks the command. Read-only inspections and invalid IDs are not recorded; a job is its ID within one project.
+- Appends and compaction share a lock file, so concurrent CLI processes do not lose entries. Past 1 MiB the journal is compacted to one complete snapshot per job (newest 2000 or 512 KiB).
+- New `recent [--limit] [--project]` lists recorded jobs offline. `status|wait|cancel <id>` without `--project`/`--url` tries the recorded endpoint for the recorded project, then rediscovers the project. An unreadable journal asks for an explicit target. A refused resubmission of a recorded ID, a failed query or a query answered by another project never overwrites the recorded job.
+- New `--max-chars <n>` shortens each printed text field, the logs (newest lines; an oversized line keeps its end) and error output; an existing hint is kept. The default output is unchanged.
+- The CLI checks for Node 18+ at start. When nothing is discovered and the 6417 fallback also fails, `connect()` now explains what to open; the message still starts with "No matching Editor" and keeps the error fields. `connect()` accepts an optional `fallbackUrl` for tests.
+
 ## [0.4.2] - 2026-11-05
 
 - Client and plugin release; the Editor package code and protocol 2 are unchanged (the Editor still reports bridge 0.4.1, and projects do not need to upgrade).

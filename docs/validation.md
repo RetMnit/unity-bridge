@@ -1,4 +1,8 @@
-# Validation — 0.4.2
+# Validation — 0.4.3
+
+Client/plugin-only release on Windows / Unity 2022.3.62f3 (Editor package 0.4.1) / Node 22: all 64 Node tests passed. New coverage: journal merge per ID and project, compaction into complete snapshots, concurrent appends across a compaction, stale and live lock files, the `off` switch, `recent`, recovery through the recorded endpoint when the project is not discoverable, refused ID reuse and invalid IDs leaving the journal intact, unreadable journals, `--max-chars` on results, logs and errors, and the no-Editor message through a closed fallback port. A probe with 100 concurrent writers across a compaction lost nothing; with 200, writers that waited longer than the lock budget reported a warning instead of losing entries silently. Against a real Editor (TEST project, read-only snippets) the CLI journaled `exec`, recovered with `wait`/`status` without `--project`, bounded 50 log lines with `--max-chars`, and left `hierarchy` unrecorded. Codex and DSH reviewed the change; their findings are included.
+
+## Validation — 0.4.2
 
 Client/plugin-only release on Windows / Unity 2022.3.62f3 (Editor package 0.4.1) / Node 22: all 48 Node tests passed, including stdin submission with a BOM and non-ASCII text, manifest version/name consistency for Codex and Claude Code, option parsing, and cancel/status classification. Against a real Editor, the new client ran `list`, `hierarchy`, `logs`, `screenshot` (PNG viewed) and `exec --file -` from a Bash heredoc and a PowerShell here-string, all read-only. `claude plugin validate` passed for the marketplace and the plugin. Codex and DSH reviewed the change; their findings are included.
 
