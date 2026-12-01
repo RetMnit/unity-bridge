@@ -1,6 +1,6 @@
 # Unity Bridge
 
-面向 Unity **2022.3 LTS** 的本地编辑器桥接。Unity 端与 agent 无关；Codex 和 Claude Code 通过随附的同一份 CLI/Skill 调用，DSH 通过原生 `unity_execute` / `unity_bridge` 工具调用。各端共用一个 Node 客户端，不依赖 Unity AI、MCP、额外 API key 或系统安装的 .NET SDK。
+面向 Unity **2022.3 LTS** 的本地编辑器桥接。Unity 端与 agent 无关；Codex、Claude Code 和 Antigravity 通过随附的同一份 CLI/Skill 调用，DSH 通过原生 `unity_execute` / `unity_bridge` 工具调用。各端共用一个 Node 客户端，不依赖 Unity AI、MCP、额外 API key 或系统安装的 .NET SDK。
 
 ## Unity 安装：Git URL
 
@@ -70,6 +70,16 @@ node plugins/unity-bridge/skills/unity-bridge/scripts/unity-bridge.mjs exec --pr
 
 片段是同步 C# 方法体，使用 `return` 返回值。编译器为 Unity 自带 Roslyn，支持 C# 9；引用跟随当前 Editor/项目，框架 API 仍取决于项目兼容级别。返回 `byte[]` 时使用 `--output <新文件路径>` 保存，不把大段 base64 发给模型。
 
+## Antigravity 安装
+
+Antigravity 原生支持插件根目录的 Agent Plugins 1.0.0 清单（`plugins/unity-bridge/plugin.json`），与 Codex、Claude Code 共用同一份 Skill 与 CLI，不需要 MCP 或额外清单。Antigravity 不支持注册第三方 Git marketplace，直接通过锁定标签的 GitHub 路径安装到 `~/.gemini/config/plugins/unity-bridge`（App、CLI、IDE 共享）：
+
+```powershell
+agy plugin install https://github.com/RetMnit/unity-bridge/tree/v0.4.3/plugins/unity-bridge
+```
+
+锁定版本须使用 `/tree/<标签>/plugins/unity-bridge`（或 `/tree/<标签>`）；不要使用 `.git#<标签>`，否则 `agy` 会忽略标签并拉取默认分支。升级时用新标签重新执行同一命令即可原地替换。Windows 上若 Antigravity Desktop App 正在运行并监听 `plugins/` 目录，可能导致 `agy plugin install` 在重命名阶段报 `Access is denied`；先关闭 App 后重试（或将对应标签的 `plugins/unity-bridge` 目录复制到 `~/.gemini/config/plugins/unity-bridge`）。
+
 ## DSH 安装
 
 在承载 Unity preset 的 bundle 中，添加固定标签的依赖并安装：
@@ -127,4 +137,4 @@ node tests/editor-smoke.mjs <独立测试工程>
 node tests/recovery-smoke.mjs <独立测试工程>
 ```
 
-这套仓库包含 Unity UPM 包、Codex 插件、DSH 原生适配器、零依赖 Node 客户端和测试。不包含个人 preset、项目素材、用户凭据、Unity 安装文件或测试工程缓存。
+这套仓库包含 Unity UPM 包、Codex / Claude Code / Antigravity 插件、DSH 原生适配器、零依赖 Node 客户端和测试。不包含个人 preset、项目素材、用户凭据、Unity 安装文件或测试工程缓存。
