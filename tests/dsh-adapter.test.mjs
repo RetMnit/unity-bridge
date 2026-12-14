@@ -759,3 +759,16 @@ test('failure guidance distinguishes origin rejection, project mismatch, ID conf
   assert.equal(old.id, 'job-x');
   assert.match(old.hint, /evicted|unknown/i);
 });
+
+test('repository exposes a standalone DSH plugin bundle with host-level patch and DSH-native skill', async () => {
+  const pkg = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
+  assert.equal(pkg.dsh?.bundle?.patch, './adapters/dsh/cordis.patch.yml');
+  assert.equal(pkg.exports?.['./dsh'], './adapters/dsh/unity-bridge.mjs');
+  assert.equal(pkg.exports?.['./package.json'], './package.json');
+  const patch = await readFile(new URL('../adapters/dsh/cordis.patch.yml', import.meta.url), 'utf8');
+  assert.match(patch, /@retmnit\/unity-bridge\/dsh/);
+  assert.match(patch, /@deepseek-ai\/dsh-skill-filesystem/);
+  const skill = await readFile(new URL('../adapters/dsh/skills/unity-bridge/SKILL.md', import.meta.url), 'utf8');
+  assert.match(skill, /unity_execute/);
+  assert.match(skill, /unity_bridge/);
+});

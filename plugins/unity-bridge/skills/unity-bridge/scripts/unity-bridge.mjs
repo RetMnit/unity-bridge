@@ -6,7 +6,7 @@ import path from 'node:path';
 import { connect, discover, request, submit, pollJob, checkedJob, saveBinary, normalizeProject, BridgeError } from './client.mjs';
 import { Journal, summarize, budget } from './journal.mjs';
 
-export const VERSION = '0.4.3';
+export const VERSION = '0.4.4';
 
 const help = `Unity Bridge ${VERSION} (Node 18+, localhost only)
   unity-bridge list | --version

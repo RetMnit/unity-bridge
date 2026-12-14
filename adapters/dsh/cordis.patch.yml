@@ -1,0 +1,12 @@
+# Host-level registrations are visible in standard and other presets without a custom preset.
+- insert:
+    - id: tool-unity-bridge
+      name: '@retmnit/unity-bridge/dsh'
+    - id: skill-filesystem-unity-bridge
+      name: '@deepseek-ai/dsh-skill-filesystem'
+      config:
+        providerName: unity-bridge
+        includeDefaultRoots: false
+        watch: false
+        customSkillDirs:
+          - !!js "process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('@retmnit/unity-bridge/package.json')), 'adapters', 'dsh', 'skills')"

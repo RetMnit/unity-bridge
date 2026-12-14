@@ -16,7 +16,7 @@ https://github.com/RetMnit/unity-bridge.git?path=/com.retmnit.unity-bridge#v0.4.
 "com.retmnit.unity-bridge": "https://github.com/RetMnit/unity-bridge.git?path=/com.retmnit.unity-bridge#v0.4.1"
 ```
 
-Editor 包的最新版本是 0.4.1。仓库 0.4.2、0.4.3 只更新客户端和插件，Editor 代码与协议不变，已装 `#v0.4.1` 的工程无需升级。
+Editor 包的最新版本是 0.4.1。仓库 0.4.2–0.4.4 只更新客户端、插件与 DSH 插件包，Editor 代码与协议不变，已装 `#v0.4.1` 的工程无需升级。
 
 包名为 `com.retmnit.unity-bridge`，显示名和菜单是 **Unity Bridge**。编辑器加载后自动启动，菜单 `Tools > Unity Bridge > Start/Stop` 可手动控制。Stop 在当前编辑器会话内跨域重载保持有效。
 
@@ -37,7 +37,7 @@ Editor 包的最新版本是 0.4.1。仓库 0.4.2、0.4.3 只更新客户端和�
 本机需要 Node.js 18+。安装仓库内的 Skill/CLI 插件：
 
 ```powershell
-codex plugin marketplace add https://github.com/RetMnit/unity-bridge.git --ref v0.4.3
+codex plugin marketplace add https://github.com/RetMnit/unity-bridge.git --ref v0.4.4
 codex plugin add unity-bridge@unity-bridge-tools
 ```
 
@@ -50,7 +50,7 @@ codex plugin add unity-bridge@unity-bridge-tools
 同一个插件目录也带有 Claude Code 清单（仓库根的 `.claude-plugin/marketplace.json` 和 `plugins/unity-bridge/.claude-plugin/plugin.json`），Skill 与 CLI 和 Codex 共用：
 
 ```powershell
-claude plugin marketplace add https://github.com/RetMnit/unity-bridge.git#v0.4.3
+claude plugin marketplace add https://github.com/RetMnit/unity-bridge.git#v0.4.4
 claude plugin install unity-bridge@unity-bridge-tools
 ```
 
@@ -75,22 +75,26 @@ node plugins/unity-bridge/skills/unity-bridge/scripts/unity-bridge.mjs exec --pr
 Antigravity 原生支持插件根目录的 Agent Plugins 1.0.0 清单（`plugins/unity-bridge/plugin.json`），与 Codex、Claude Code 共用同一份 Skill 与 CLI，不需要 MCP 或额外清单。Antigravity 不支持注册第三方 Git marketplace，直接通过锁定标签的 GitHub 路径安装到 `~/.gemini/config/plugins/unity-bridge`（App、CLI、IDE 共享）：
 
 ```powershell
-agy plugin install https://github.com/RetMnit/unity-bridge/tree/v0.4.3/plugins/unity-bridge
+agy plugin install https://github.com/RetMnit/unity-bridge/tree/v0.4.4/plugins/unity-bridge
 ```
 
 锁定版本须使用 `/tree/<标签>/plugins/unity-bridge`（或 `/tree/<标签>`）；不要使用 `.git#<标签>`，否则 `agy` 会忽略标签并拉取默认分支。升级时用新标签重新执行同一命令即可原地替换。Windows 上若 Antigravity Desktop App 正在运行并监听 `plugins/` 目录，可能导致 `agy plugin install` 在重命名阶段报 `Access is denied`；先关闭 App 后重试（或将对应标签的 `plugins/unity-bridge` 目录复制到 `~/.gemini/config/plugins/unity-bridge`）。
 
 ## DSH 安装
 
-在承载 Unity preset 的 bundle 中，添加固定标签的依赖并安装：
+仓库根目录的 `package.json` 已直接声明 `dsh.bundle`（`adapters/dsh/cordis.patch.yml`），在宿主层注册原生 `unity_execute` / `unity_bridge` 工具和 DSH 专属 Skill。**无需自建 preset**，在默认 `standard` 模式下启用插件开关即可直接使用，并可随时独立启停：
 
-```json
-"dependencies": { "@retmnit/unity-bridge": "git+https://github.com/RetMnit/unity-bridge.git#v0.4.3" }
-```
+- **DSH Desktop 界面**：打开左侧「插件」→「**+ 添加插件**」，安装标签固定的 Git 地址：
+  ```text
+  git+https://github.com/RetMnit/unity-bridge.git#v0.4.4
+  ```
+  （或指向本地仓库目录）后开启 `@retmnit/unity-bridge` 开关。
+- **DSH CLI**：
+  ```powershell
+  dsh plugin --profile desktop add git+https://github.com/RetMnit/unity-bridge.git#v0.4.4 --ignore-scripts
+  ```
 
-插件行使用 bundle 内的薄入口，再导出 `@retmnit/unity-bridge/dsh`；不复制公共客户端，也不记录开发机路径。完整入口、宿主重载方式和配置见 [DSH adapter](adapters/dsh/README.md)。
-
-旧调用 `unity_execute({"code":"return 42;"})` 保持兼容。新增可选项目选择、等待预算、指定 ID 和二进制文件参数；管理工具支持 `list`、`health`、`status`、`wait`、`cancel`、`recent`。调用中断或等待超时后，用 `recent` 找回 ID 并查询。更新 bundle 后须让宿主重新加载插件，已有会话中的旧工具定义不会因磁盘文件变化自动更新。
+安装或升级后重启 DSH Desktop 以加载新模块（配置热重载不会替换已缓存的 JS 模块）。完整参数、结果语义与配置见 [DSH adapter](adapters/dsh/README.md)。
 
 ## 可靠执行
 

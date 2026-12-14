@@ -3,43 +3,27 @@
 把公共 Unity Bridge 客户端接进 **DeepSeek Harness（DSH）**：注册 `unity_execute` 与 `unity_bridge` 两个模型工具。协议与失败语义全部复用 `plugins/unity-bridge/skills/unity-bridge/scripts/client.mjs`，不复制客户端。
 
 ```text
-adapters/dsh/unity-bridge.mjs   DSH 插件入口（name / inject / apply）+ 工具定义
-adapters/dsh/bridge.mjs         Editor 解析、任务生命周期、durable 本地任务日志、二进制落盘、失败分类
-tests/dsh-adapter.test.mjs      隔离 mock Editor 下的用例（不需要 Unity）
+adapters/dsh/cordis.patch.yml                DSH 插件包补丁（宿主层注册工具 + DSH 原生 Skill）
+adapters/dsh/unity-bridge.mjs                DSH 插件入口（name / inject / apply）+ 工具定义
+adapters/dsh/bridge.mjs                      Editor 解析、任务生命周期、durable 本地任务日志、二进制落盘、失败分类
+adapters/dsh/skills/unity-bridge/SKILL.md    DSH 原生工具用法指南
+tests/dsh-adapter.test.mjs                   隔离 mock Editor 下的用例（不需要 Unity）
 ```
 
-## 安装（DSH bundle，依赖固定 GitHub 标签）
+## 安装（直接作为 DSH 普通插件，无需自定义 preset）
 
-在承载 preset 的 bundle 目录（例如 `~/.dsh/bundles/unity-preset/`）声明**标签固定的 Git 依赖**（HTTPS，避免 SSH 回退）：
+仓库根 `package.json` 已声明 `"dsh": { "bundle": { "patch": "./adapters/dsh/cordis.patch.yml" } }`，在宿主层注册 `unity_execute` / `unity_bridge` 与专属 Skill，在默认 `standard` 模式下启用开关即可生效：
 
-```json
-{
-  "dependencies": { "@retmnit/unity-bridge": "git+https://github.com/RetMnit/unity-bridge.git#v0.4.3" }
-}
+```powershell
+# 推荐：固定 GitHub 标签安装到 DSH desktop profile
+dsh plugin --profile desktop add git+https://github.com/RetMnit/unity-bridge.git#v0.4.4 --ignore-scripts
 ```
 
-```bash
-cd <bundle-dir> && npm install      # 生成 node_modules；升级 = 改标签后重跑
-```
+也可以在 DSH Desktop「插件 → + 添加插件」输入上述 Git 地址或选择本地仓库目录，然后开启 `@retmnit/unity-bridge` 开关。
 
-检查并保留 `package-lock.json`。部分 npm 版本会把 GitHub 依赖的 `resolved` 规范化为 `git+ssh`；使用 HTTPS 时，将其协议设为 `git+https://github.com/RetMnit/unity-bridge.git#<标签对应提交SHA>`，再用 `npm ci --ignore-scripts` 验证和复现安装。依赖声明仍固定版本标签。
+**升级版本或修改插件代码后必须重启 DSH Desktop。** 宿主 HMR 只监听配置，不替换 Node ESM 模块缓存。
 
-bundle 里的插件文件只做解析与再导出（包导出 `./dsh` → `adapters/dsh/unity-bridge.mjs`）：
-
-```js
-// <bundle>/unity-bridge.mjs
-import { createRequire } from 'node:module';
-import { pathToFileURL } from 'node:url';
-const require = createRequire(import.meta.url);
-const adapter = await import(pathToFileURL(require.resolve('@retmnit/unity-bridge/dsh')).href);
-export const name = adapter.name;
-export const inject = adapter.inject;
-export function apply(ctx, config) { return adapter.apply(ctx, config); }
-```
-
-**升级依赖版本或修改插件代码后必须重启 Desktop Host。** 宿主 HMR 只监听三份配置（profile `package.json`、profile `cordis.patch.yml`、`~/.dsh/cordis.patch.yml`），不监听插件源码；已加载模块按 URL 命中 Node ESM 缓存，配置热重载只会用同一个模块对象重新 `apply()`（已实测：改配置后旧代码仍在生效、新工具名报 `unknown tool`）。preset 内的插件行另外被钉在会话启动时的 preset generation 上，运行中的会话无法换代码。
-
-两道降级保护：适配器解析不到时，bundle 加载器注册一个说明安装步骤的占位 `unity_execute`；工具定义被宿主 schema 校验拒绝时，`apply()` 记录宿主原文并同样降级为占位实现，**不会让 preset 挂载失败**。
+降级保护：工具定义若被宿主 schema 校验拒绝，`apply()` 记录宿主原文并降级为占位 `unity_execute`，不会影响同会话里的其他工具。
 
 ## 工具
 

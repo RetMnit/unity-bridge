@@ -1,10 +1,16 @@
 {
   "name": "@retmnit/unity-bridge",
-  "version": "0.4.3",
+  "version": "0.4.4",
   "private": true,
   "type": "module",
+  "description": "Control a running Unity 2022.3 Editor through native DSH tools (unity_execute / unity_bridge) or the shared CLI.",
   "engines": { "node": ">=18" },
   "bin": { "unity-bridge": "plugins/unity-bridge/skills/unity-bridge/scripts/unity-bridge.mjs" },
+  "dsh": {
+    "bundle": {
+      "patch": "./adapters/dsh/cordis.patch.yml"
+    }
+  },
   "exports": {
     "./client": "./plugins/unity-bridge/skills/unity-bridge/scripts/client.mjs",
     "./dsh": "./adapters/dsh/unity-bridge.mjs",
